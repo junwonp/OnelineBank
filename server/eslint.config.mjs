@@ -1,0 +1,20 @@
+import js from '@eslint/js';
+import ts from 'typescript-eslint';
+
+export default ts.config(js.configs.recommended, ...ts.configs.recommended, {
+  files: ['**/*.ts', '**/*.mjs'],
+  languageOptions: {
+    globals: {
+      process: 'readonly',
+      fetch: 'readonly',
+      URL: 'readonly',
+      console: 'readonly',
+      AbortSignal: 'readonly',
+    },
+  },
+  rules: {
+    '@typescript-eslint/no-explicit-any': 'error',
+    '@typescript-eslint/no-non-null-assertion': 'error',
+    'no-empty': 'error',
+  },
+});
