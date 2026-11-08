@@ -12,6 +12,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "lint:accounts": "eslint features/accounts/api tests/accounts-*.test.ts metro.config.ts",
+    "test:accounts": "node --import tsx --test tests/accounts-*.test.ts",
     "test:assets": "node --import tsx --test tests/asset-registry.test.ts",
     "eas-build-pre-install": "sh ./scripts/pre-install.sh"
   },

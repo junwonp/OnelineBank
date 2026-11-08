@@ -4,7 +4,6 @@ import {
   collection,
   getDocs,
   getFirestore,
-  orderBy,
   query,
   where,
 } from '@react-native-firebase/firestore';
@@ -17,10 +16,12 @@ import {
 } from '@tanstack/react-query';
 import type { QueryDocumentSnapshot } from '@react-native-firebase/firestore';
 
-export const accountKeys = {
-  all: ['account'] as const,
-  detail: (userId: string) => [...accountKeys.all, userId] as const,
-};
+import { accountKeys, upsertAccount } from './cache';
+import { createAccountsClient } from './client';
+import { accountsConfig } from './config';
+import { createRemoteAccounts } from './remote';
+
+export { accountKeys } from './cache';
 
 export interface Account {
   account: string;
@@ -30,62 +31,47 @@ export interface Account {
   uid: string;
 }
 
-const getAccounts = async () => {
-  const db = getFirestore();
-  const q = query(
-    collection(db, 'accounts'),
-    where('uid', '==', getAuth().currentUser?.uid),
-    orderBy('name', 'asc'),
-  );
-  const snapshot = await getDocs(q);
+const accountClient = createAccountsClient(accountsConfig, () => getAuth().currentUser?.uid, {
+  firebase: {
+    list: async (uid) => {
+      const db = getFirestore();
+      const q = query(collection(db, 'accounts'), where('uid', '==', uid));
+      const snapshot = await getDocs(q);
 
-  if (snapshot.empty) return null;
-
-  return snapshot.docs.map(
-    (doc: QueryDocumentSnapshot) => ({ id: doc.id, ...doc.data() }) as Account,
-  );
-};
+      // orderBy excluded documents without a name; the shared client already sorts the list.
+      return snapshot.docs
+        .filter((doc) => doc.get('name') !== undefined)
+        .map((doc: QueryDocumentSnapshot) => ({ ...doc.data(), id: doc.id }) as Account);
+    },
+    create: async (uid, input) => {
+      const ref = await addDoc(collection(getFirestore(), 'accounts'), { ...input, uid });
+      return { ...input, uid, id: ref.id };
+    },
+  },
+  remote: createRemoteAccounts(accountsConfig.apiUrl, fetch),
+});
 
 export const useAccounts = (): UseQueryResult<Account[], Error> =>
   useQuery({
     queryKey: accountKeys.all,
-    queryFn: async () => getAccounts(),
+    queryFn: ({ signal }) => accountClient.list(signal),
   });
 
 export const prefetchAccounts = async (queryClient: QueryClient) =>
   queryClient.prefetchQuery({
     queryKey: accountKeys.all,
-    queryFn: getAccounts,
+    queryFn: ({ signal }) => accountClient.list(signal),
   });
-
-const createAccount = async ({
-  name,
-  bank,
-  account,
-}: {
-  name: string;
-  bank: string;
-  account: string;
-}): Promise<Omit<Account, 'id'>> => {
-  const db = getFirestore();
-  const uid = getAuth().currentUser?.uid;
-
-  if (!uid) throw new Error('User not authenticated');
-
-  await addDoc(collection(db, 'accounts'), { name, bank, account, uid });
-
-  return { name, bank, account, uid };
-};
 
 export const useCreateAccount = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: createAccount,
+    mutationFn: accountClient.create,
     onSuccess: (data) => {
-      queryClient.setQueryData(accountKeys.all, (oldData: Account[]) => {
-        return [...oldData, data];
-      });
+      queryClient.setQueryData<Account[] | null>(accountKeys.all, (oldData) =>
+        upsertAccount(oldData, data),
+      );
     },
   });
 };

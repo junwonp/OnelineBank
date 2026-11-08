@@ -11,6 +11,7 @@ import 'react-native-reanimated';
 import '../global.css';
 
 import { SnackbarProvider } from '@/components/providers/snackbar-provider';
+import { accountsConfig } from '@/features/accounts/api/config';
 import { useAuthListener } from '@/features/auth/hooks/useAuthListener';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import useAppState from '@/hooks/use-app-state';
@@ -52,6 +53,7 @@ export default function RootLayout() {
           client={queryClient}
           persistOptions={{
             persister: clientPersister,
+            buster: accountsConfig.buster,
           }}
         >
           <SnackbarProvider>
