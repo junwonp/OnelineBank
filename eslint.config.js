@@ -53,6 +53,7 @@ module.exports = fixupConfigRules(defineConfig([
   {
     ignores: [
       'node_modules/',
+      'server/**',
       '.expo/',
       'build/',
       'ios/',
