@@ -21,3 +21,6 @@ allowBuilds:
 # This version-scoped exception does not disable peer or Expo version checks.
 minimumReleaseAgeExclude:
   - eslint@10.14.0
+
+patchedDependencies:
+  react-native-css@3.1.0-rc.0: patches/react-native-css@3.1.0-rc.0.patch
