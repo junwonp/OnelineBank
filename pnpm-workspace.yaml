@@ -6,6 +6,10 @@ pmOnFail: ignore
 
 overrides:
   lightningcss: 1.30.1
+  # Auto-installed peer; keep it on the React Native release (0.88.1) instead of the newest.
+  "@react-native/metro-config": 0.88.1
+  # Security: the Firebase JS SDK pulled in by @react-native-firebase pins a vulnerable grpc-js 1.9.
+  "@grpc/grpc-js@<1.13.6": ^1.14.3
 
 allowBuilds:
   # Web SDK config injection is not used by native Firebase.
